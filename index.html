@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trading Journal</title>
+  <style>
+    body { font-family: Arial; background:#0f172a; color:white; padding:20px; }
+    h1 { text-align:center; }
+    .card { background:#1e293b; padding:15px; border-radius:12px; margin-bottom:15px; }
+    input, select, button, textarea { width:100%; padding:10px; margin-top:8px; border-radius:8px; border:none; }
+    button { background:#38bdf8; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <h1>Trading Journal</h1>
+
+  <div class="card">
+    <h3>Add Trade</h3>
+    <select id="strategy">
+      <option>QM</option>
+      <option>Third Touch Breakout</option>
+      <option>Decision Point</option>
+      <option>Common Point of Rejection</option>
+      <option>Doji Break</option>
+      <option>Price Range</option>
+    </select>
+
+    <select id="result">
+      <option value="win">Win</option>
+      <option value="loss">Loss</option>
+    </select>
+
+    <textarea id="reason" placeholder="Reason for trade..."></textarea>
+
+    <select id="rulesFollowed">
+      <option value="yes">Followed Rules</option>
+      <option value="no">Did NOT Follow Rules</option>
+    </select>
+
+    <button onclick="addTrade()">Add Trade</button>
+  </div>
+
+  <div class="card">
+    <h3>Stats</h3>
+    <p id="stats"></p>
+  </div>
+
+  <div class="card">
+    <h3>Trades</h3>
+    <ul id="tradeList"></ul>
+  </div>
+
+  <div class="card">
+    <button onclick="deleteMonth()">Delete Last Month History</button>
+  </div>
+
+<script>
+let trades = JSON.parse(localStorage.getItem('trades')) || [];
+let lastReset = localStorage.getItem('lastReset') || Date.now();
+
+function checkReset(){
+  let now = Date.now();
+  let diff = now - lastReset;
+  if(diff > 12 * 60 * 60 * 1000){
+    trades = [];
+    localStorage.setItem('lastReset', now);
+  }
+}
+
+function addTrade(){
+  checkReset();
+
+  if(trades.length >= 6){
+    alert('Max 6 trades reached!');
+    return;
+  }
+
+  let wins = 0, losses = 0;
+  for(let i=trades.length-1; i>=0; i--){
+    if(trades[i].result === 'win') wins++; else break;
+  }
+  for(let i=trades.length-1; i>=0; i--){
+    if(trades[i].result === 'loss') losses++; else break;
+  }
+
+  if(wins >= 3){ alert('3 wins in a row. Stop trading!'); return; }
+  if(losses >= 2){ alert('2 losses in a row. Stop trading!'); return; }
+
+  let trade = {
+    strategy: document.getElementById('strategy').value,
+    result: document.getElementById('result').value,
+    reason: document.getElementById('reason').value,
+    rules: document.getElementById('rulesFollowed').value,
+    date: new Date().toLocaleString()
+  };
+
+  trades.push(trade);
+  localStorage.setItem('trades', JSON.stringify(trades));
+  render();
+}
+
+function render(){
+  let list = document.getElementById('tradeList');
+  list.innerHTML = '';
+
+  let wins = 0, losses = 0;
+
+  trades.forEach(t => {
+    let li = document.createElement('li');
+    li.innerText = `${t.date} | ${t.strategy} | ${t.result} | Rules: ${t.rules}`;
+    list.appendChild(li);
+
+    if(t.result === 'win') wins++; else losses++;
+  });
+
+  document.getElementById('stats').innerText = `Wins: ${wins} | Losses: ${losses}`;
+}
+
+function deleteMonth(){
+  if(confirm('Delete ALL history?')){
+    trades = [];
+    localStorage.removeItem('trades');
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
